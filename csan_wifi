@@ -1,0 +1,26 @@
+import time
+import pywifi
+
+wifi = pywifi.PyWiFi()
+iface = wifi.interfaces()[0]  # เลือกการ์ด Wi-Fi หลักของเครื่อง
+
+print("กำลังเริ่มสแกนสัญญาณ Wi-Fi... (กด Ctrl+C เพื่อหยุด)")
+
+while True:
+    iface.scan()  # สั่งสแกนคลื่นใหม่ (ป้องกันค่าค้างจากแคช)
+    time.sleep(2)  # รอการ์ด Wi-Fi กวาดสัญญาณให้ครบ
+    results = iface.scan_results()
+
+    # กรอง BSSID ที่ซ้ำกันในรอบเดียว เก็บเฉพาะค่าที่แรงที่สุด
+    aps = {}
+    for net in results:
+        bssid = net.bssid.lower()
+        if bssid not in aps or net.signal > aps[bssid][1]:
+            aps[bssid] = (net.ssid, net.signal)
+
+    print("\n" + "=" * 55)
+    # เรียงลำดับจากสัญญาณแรงสุดไปอ่อนสุด
+    for bssid, (ssid, rssi) in sorted(
+        aps.items(), key=lambda x: x[1][1], reverse=True
+    ):
+        print(f"SSID: {ssid:<22} | BSSID: {bssid} | RSSI: {rssi} dBm")
